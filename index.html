@@ -90,7 +90,7 @@
   }
 
   /* 2ND PAGE: TORN PICTURE (PIC4) */
-  .tear-screen {
+    .tear-screen {
     position: fixed; inset: 0; z-index: 92;
     display: none; align-items: center; justify-content: center;
     overflow: hidden; background: #140711;
@@ -98,7 +98,8 @@
   }
   .tear-screen.active { display: flex; }
   .tear-half {
-    position: absolute; inset: 0;
+    position: absolute; top: 0; left: 0;
+    width: 100vw; height: 100vh;
     transition: transform 0.95s cubic-bezier(0.22, 0.61, 0.36, 1), opacity 0.95s ease;
     will-change: transform, opacity;
   }
@@ -108,7 +109,7 @@
   }
   .tear-half::after {
     content: ""; position: absolute; inset: 0;
-    background: rgba(18, 8, 18, 0.25);
+    background: rgba(18, 8, 18, 0.18);
   }
   .tear-half.left {
     clip-path: polygon(
@@ -116,7 +117,6 @@
       48% 42%, 54% 50%, 47% 59%, 52% 67%, 48% 76%, 53% 85%,
       49% 93%, 51% 100%, 0% 100%
     );
-    filter: drop-shadow(3px 0 6px rgba(255, 255, 255, 0.45));
   }
   .tear-half.right {
     clip-path: polygon(
@@ -124,30 +124,15 @@
       48% 76%, 52% 67%, 47% 59%, 54% 50%, 48% 42%, 52% 33%,
       47% 25%, 53% 16%, 48% 8%
     );
-    filter: drop-shadow(-3px 0 6px rgba(255, 255, 255, 0.45));
   }
   .tear-screen.ripping .tear-half.left {
-    transform: translate(-58%, 18%) rotate(-14deg);
+    transform: translate(-65%, 16%) rotate(-14deg);
     opacity: 0;
   }
   .tear-screen.ripping .tear-half.right {
-    transform: translate(58%, 18%) rotate(14deg);
+    transform: translate(65%, 16%) rotate(14deg);
     opacity: 0;
   }
-  .tear-start-wrap {
-    position: relative; z-index: 5;
-    display: flex; flex-direction: column; align-items: center; gap: 10px;
-    transition: opacity 0.25s ease, transform 0.25s ease;
-  }
-  .tear-screen.ripping .tear-start-wrap {
-    opacity: 0; transform: scale(0.8); pointer-events: none;
-  }
-  .tear-start-btn {
-    padding: 14px 36px; font-size: 1.05rem; letter-spacing: 1px;
-    border-radius: 999px;
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), 0 0 22px rgba(251, 191, 36, 0.45);
-  }
-
   .loading-screen {
     position: fixed; inset: 0; z-index: 90; overflow: hidden;
     background: radial-gradient(circle at center, #6b143b, #140711 78%);
