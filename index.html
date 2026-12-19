@@ -99,11 +99,12 @@
   .tear-screen.active { display: flex; }
   .tear-half {
     position: absolute; inset: 0;
-    background-image: url('./pic4.jpeg');
-    background-size: cover;
-    background-position: center;
     transition: transform 0.95s cubic-bezier(0.22, 0.61, 0.36, 1), opacity 0.95s ease;
     will-change: transform, opacity;
+  }
+  .tear-half img {
+    width: 100%; height: 100%;
+    object-fit: cover; display: block; pointer-events: none;
   }
   .tear-half::after {
     content: ""; position: absolute; inset: 0;
@@ -615,8 +616,8 @@
 
   <!-- 2ND PAGE: PIC4 WITH TEAR EFFECT -->
   <div class="tear-screen" id="tearScreen">
-    <div class="tear-half left"></div>
-    <div class="tear-half right"></div>
+    <div class="tear-half left"><img src="./pic4.jpeg" alt="pic4 left"></div>
+    <div class="tear-half right"><img src="./pic4.jpeg" alt="pic4 right"></div>
     <div class="tear-start-wrap">
       <button class="tear-start-btn" id="startTearBtn" type="button">Start</button>
     </div>
@@ -907,7 +908,6 @@ Lagi ka pa ring nasa isip ko. Advance Merry Christmas at Happy New Year! Sana ma
     }, 55);
   }
 
-  // After Music Screen -> Show 2nd Page (pic4)
   playDiscBtn.addEventListener('click', () => {
     playDiscBtn.disabled = true; audioStarted = true; bgm.muted = false;
     disc.classList.add('spinning'); musicStatus.textContent = 'Playing...';
@@ -920,7 +920,6 @@ Lagi ka pa ring nasa isip ko. Advance Merry Christmas at Happy New Year! Sana ma
     }, 450);
   });
 
-  // Tap Start -> Tear/Rip pic4 apart -> Loading -> Checkpoint
   startTearBtn.addEventListener('click', () => {
     startTearBtn.disabled = true;
     tearScreen.classList.add('ripping');
