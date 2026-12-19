@@ -89,6 +89,64 @@
     border: 1px solid rgba(253, 164, 175, 0.35);
   }
 
+  /* 2ND PAGE: TORN PICTURE (PIC4) */
+  .tear-screen {
+    position: fixed; inset: 0; z-index: 92;
+    display: none; align-items: center; justify-content: center;
+    overflow: hidden; background: #140711;
+    touch-action: manipulation;
+  }
+  .tear-screen.active { display: flex; }
+  .tear-half {
+    position: absolute; inset: 0;
+    background-image: url('./pic4.jpeg');
+    background-size: cover;
+    background-position: center;
+    transition: transform 0.95s cubic-bezier(0.22, 0.61, 0.36, 1), opacity 0.95s ease;
+    will-change: transform, opacity;
+  }
+  .tear-half::after {
+    content: ""; position: absolute; inset: 0;
+    background: rgba(18, 8, 18, 0.25);
+  }
+  .tear-half.left {
+    clip-path: polygon(
+      0% 0%, 51% 0%, 48% 8%, 53% 16%, 47% 25%, 52% 33%,
+      48% 42%, 54% 50%, 47% 59%, 52% 67%, 48% 76%, 53% 85%,
+      49% 93%, 51% 100%, 0% 100%
+    );
+    filter: drop-shadow(3px 0 6px rgba(255, 255, 255, 0.45));
+  }
+  .tear-half.right {
+    clip-path: polygon(
+      51% 0%, 100% 0%, 100% 100%, 51% 100%, 49% 93%, 53% 85%,
+      48% 76%, 52% 67%, 47% 59%, 54% 50%, 48% 42%, 52% 33%,
+      47% 25%, 53% 16%, 48% 8%
+    );
+    filter: drop-shadow(-3px 0 6px rgba(255, 255, 255, 0.45));
+  }
+  .tear-screen.ripping .tear-half.left {
+    transform: translate(-58%, 18%) rotate(-14deg);
+    opacity: 0;
+  }
+  .tear-screen.ripping .tear-half.right {
+    transform: translate(58%, 18%) rotate(14deg);
+    opacity: 0;
+  }
+  .tear-start-wrap {
+    position: relative; z-index: 5;
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+  .tear-screen.ripping .tear-start-wrap {
+    opacity: 0; transform: scale(0.8); pointer-events: none;
+  }
+  .tear-start-btn {
+    padding: 14px 36px; font-size: 1.05rem; letter-spacing: 1px;
+    border-radius: 999px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), 0 0 22px rgba(251, 191, 36, 0.45);
+  }
+
   .loading-screen {
     position: fixed; inset: 0; z-index: 90; overflow: hidden;
     background: radial-gradient(circle at center, #6b143b, #140711 78%);
@@ -555,6 +613,15 @@
     <button id="playDiscBtn" type="button">Play Music</button>
   </div>
 
+  <!-- 2ND PAGE: PIC4 WITH TEAR EFFECT -->
+  <div class="tear-screen" id="tearScreen">
+    <div class="tear-half left"></div>
+    <div class="tear-half right"></div>
+    <div class="tear-start-wrap">
+      <button class="tear-start-btn" id="startTearBtn" type="button">Start</button>
+    </div>
+  </div>
+
   <div class="loading-screen" id="loadingScreen">
     <div class="hearts-layer" id="heartsLayer"></div>
     <div class="load-box">
@@ -774,6 +841,8 @@ Lagi ka pa ring nasa isip ko. Advance Merry Christmas at Happy New Year! Sana ma
   const playDiscBtn = document.getElementById('playDiscBtn');
   const musicStatus = document.getElementById('musicStatus');
   const musicScreen = document.getElementById('musicScreen');
+  const tearScreen = document.getElementById('tearScreen');
+  const startTearBtn = document.getElementById('startTearBtn');
   const loadingScreen = document.getElementById('loadingScreen');
   const heartsLayer = document.getElementById('heartsLayer');
   const loadTitle = document.getElementById('loadTitle');
@@ -838,16 +907,27 @@ Lagi ka pa ring nasa isip ko. Advance Merry Christmas at Happy New Year! Sana ma
     }, 55);
   }
 
+  // After Music Screen -> Show 2nd Page (pic4)
   playDiscBtn.addEventListener('click', () => {
     playDiscBtn.disabled = true; audioStarted = true; bgm.muted = false;
     disc.classList.add('spinning'); musicStatus.textContent = 'Playing...';
     bgm.play().catch(() => {});
     setTimeout(() => {
-      play3dPageTransition('CHECKPOINT', () => {
+      play3dPageTransition('READY?', () => {
         musicScreen.classList.add('hidden');
-        runLoading('Preparing Your Surprise...', 'Just a moment', () => gateScreen.classList.add('active'));
+        tearScreen.classList.add('active');
       });
     }, 450);
+  });
+
+  // Tap Start -> Tear/Rip pic4 apart -> Loading -> Checkpoint
+  startTearBtn.addEventListener('click', () => {
+    startTearBtn.disabled = true;
+    tearScreen.classList.add('ripping');
+    setTimeout(() => {
+      tearScreen.classList.remove('active', 'ripping');
+      runLoading('Preparing Your Surprise...', 'Just a moment', () => gateScreen.classList.add('active'));
+    }, 950);
   });
 
   const QUESTIONS = [
