@@ -89,6 +89,25 @@
     border: 1px solid rgba(253, 164, 175, 0.35);
   }
 
+  /* PASSWORD PAGE AFTER MUSIC */
+  .password-screen {
+    position: fixed; inset: 0; z-index: 94;
+    background: radial-gradient(circle at top, #4b1531, #140711 78%);
+    display: none; align-items: center; justify-content: center; padding: 18px;
+    touch-action: manipulation;
+  }
+  .password-screen.active { display: flex; }
+  .password-card {
+    width: 100%; max-width: 370px;
+    background: rgba(32, 10, 23, 0.95);
+    border: 1.5px solid rgba(253, 224, 71, 0.52);
+    border-radius: 18px; padding: 24px 20px;
+    box-shadow: 0 22px 54px rgba(0, 0, 0, 0.68);
+    display: flex; flex-direction: column; gap: 14px; text-align: center;
+  }
+  .password-card h2 { font-size: 1.25rem; color: #fde68a; letter-spacing: 0.5px; }
+  .password-hint { font-size: 0.95rem; color: #fecdd3; font-weight: 700; letter-spacing: 1px; }
+
   /* 2ND PAGE: CANVAS TORN PICTURE (PIC4) */
   .tear-screen {
     position: fixed; inset: 0; z-index: 92;
@@ -582,6 +601,18 @@
     <button id="playDiscBtn" type="button">Play Music</button>
   </div>
 
+  <!-- PASSWORD PAGE AFTER MUSIC -->
+  <div class="password-screen" id="passwordScreen">
+    <div class="password-card">
+      <div class="gate-badge" style="align-self:center;">STEP 2</div>
+      <h2>Password: M__L_n</h2>
+      <div class="password-hint">Ilagay ang password para magpatuloy</div>
+      <input type="text" class="text-answer" id="passwordInput" placeholder="Type password..." autocomplete="off">
+      <div class="gate-error" id="passwordError"></div>
+      <button id="passwordSubmitBtn" type="button">Continue</button>
+    </div>
+  </div>
+
   <!-- 2ND PAGE: CANVAS TORN PICTURE (PIC4) -->
   <div class="tear-screen" id="tearScreen">
     <canvas id="tearCanvas"></canvas>
@@ -809,6 +840,10 @@ Lagi ka pa ring nasa isip ko. Advance Merry Christmas at Happy New Year! Sana ma
   const playDiscBtn = document.getElementById('playDiscBtn');
   const musicStatus = document.getElementById('musicStatus');
   const musicScreen = document.getElementById('musicScreen');
+  const passwordScreen = document.getElementById('passwordScreen');
+  const passwordInput = document.getElementById('passwordInput');
+  const passwordError = document.getElementById('passwordError');
+  const passwordSubmitBtn = document.getElementById('passwordSubmitBtn');
   const tearScreen = document.getElementById('tearScreen');
   const tearCanvas = document.getElementById('tearCanvas');
   const tearCtx = tearCanvas.getContext('2d');
@@ -870,7 +905,6 @@ Lagi ka pa ring nasa isip ko. Advance Merry Christmas at Happy New Year! Sana ma
     const ease = 1 - Math.pow(1 - progress, 3);
     const alpha = 1 - progress;
 
-    // Left half
     tearCtx.save();
     tearCtx.globalAlpha = alpha;
     tearCtx.translate(-w * 0.58 * ease, h * 0.16 * ease);
@@ -886,7 +920,6 @@ Lagi ka pa ring nasa isip ko. Advance Merry Christmas at Happy New Year! Sana ma
     tearCtx.fillRect(0, 0, w, h);
     tearCtx.restore();
 
-    // Right half
     tearCtx.save();
     tearCtx.globalAlpha = alpha;
     tearCtx.translate(w * 0.58 * ease, h * 0.16 * ease);
@@ -902,7 +935,6 @@ Lagi ka pa ring nasa isip ko. Advance Merry Christmas at Happy New Year! Sana ma
     tearCtx.fillRect(0, 0, w, h);
     tearCtx.restore();
 
-    // Torn edge highlight
     tearCtx.save();
     tearCtx.globalAlpha = alpha * 0.85;
     tearCtx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
@@ -1007,11 +1039,32 @@ Lagi ka pa ring nasa isip ko. Advance Merry Christmas at Happy New Year! Sana ma
     disc.classList.add('spinning'); musicStatus.textContent = 'Playing...';
     bgm.play().catch(() => {});
     setTimeout(() => {
-      play3dPageTransition('READY?', () => {
+      play3dPageTransition('PASSWORD', () => {
         musicScreen.classList.add('hidden');
-        startTearPage();
+        passwordScreen.classList.add('active');
+        passwordError.textContent = '';
+        passwordInput.value = '';
+        setTimeout(() => passwordInput.focus(), 60);
       });
     }, 450);
+  });
+
+  function checkPassword() {
+    const val = passwordInput.value.trim().toLowerCase();
+    if (val !== 'marlyn') {
+      passwordError.textContent = 'Maling password. Subukan ulit.';
+      return;
+    }
+    passwordError.textContent = '';
+    play3dPageTransition('READY?', () => {
+      passwordScreen.classList.remove('active');
+      startTearPage();
+    });
+  }
+
+  passwordSubmitBtn.addEventListener('click', checkPassword);
+  passwordInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') checkPassword();
   });
 
   startTearBtn.addEventListener('click', () => {
@@ -1100,24 +1153,44 @@ Lagi ka pa ring nasa isip ko. Advance Merry Christmas at Happy New Year! Sana ma
   });
   renderQuestion();
 
-  const TOTAL = 7;
-  const photos = [
-    './pic1.jpeg',
-    './pic2.jpeg',
-    './pic3.jpeg',
-    './pic4.jpeg',
-    './pic5.jpeg',
-    './pic6.jpeg',
-    './pic7.png'
+  const photoCandidates = [
+    ['./pic1.jpeg', './pic1.jpg', './pic1.png'],
+    ['./pic2.jpeg', './pic2.jpg', './pic2.png'],
+    ['./pic3.jpeg', './pic3.jpg', './pic3.png'],
+    ['./pic4.jpeg', './pic4.jpg', './pic4.png'],
+    ['./pic5.jpeg', './pic5.jpg', './pic5.png'],
+    ['./pic6.jpeg', './pic6.jpg', './pic6.png'],
+    ['./pic7.png', './pic7.jpeg', './pic7.jpg']
   ];
+  const TOTAL = photoCandidates.length;
   let picIndex = 0, isOpen = false;
 
-  function bindStackImage(imgEl, idx) {
-    imgEl.src = photos[idx];
-    imgEl.onload = () => {
-      const fb = imgEl.parentElement.querySelector('.stack-fallback');
-      if (fb) fb.style.display = 'none';
+  function loadImageWithFallback(imgEl, candidates, onResolved) {
+    let attempt = 0;
+    const tryNext = () => {
+      if (attempt >= candidates.length) {
+        if (onResolved) onResolved(null);
+        return;
+      }
+      const url = candidates[attempt++];
+      const tester = new Image();
+      tester.onload = () => {
+        imgEl.src = url;
+        if (onResolved) onResolved(url);
+      };
+      tester.onerror = tryNext;
+      tester.src = url;
     };
+    tryNext();
+  }
+
+  function bindStackImage(imgEl, idx) {
+    loadImageWithFallback(imgEl, photoCandidates[idx], (resolvedUrl) => {
+      if (resolvedUrl) {
+        const fb = imgEl.parentElement.querySelector('.stack-fallback');
+        if (fb) fb.style.display = 'none';
+      }
+    });
   }
   bindStackImage(document.getElementById('stackImg1'), 1);
   bindStackImage(document.getElementById('stackImg2'), 2);
@@ -1208,10 +1281,16 @@ Lagi ka pa ring nasa isip ko. Advance Merry Christmas at Happy New Year! Sana ma
   inspectorModal.addEventListener('mouseup', inspEnd);
 
   function updateModal() {
-    const currentUrl = photos[picIndex];
-    const fileName = currentUrl.split('/').pop();
-    modalImg.src = currentUrl;
-    modalTitle.textContent = `${fileName} (${picIndex + 1} / ${TOTAL})`;
+    const candidates = photoCandidates[picIndex];
+    const primaryName = candidates[0].split('/').pop();
+    modalTitle.textContent = `${primaryName} (${picIndex + 1} / ${TOTAL})`;
+    loadImageWithFallback(modalImg, candidates, (resolvedUrl) => {
+      if (resolvedUrl) {
+        modalTitle.textContent = `${resolvedUrl.split('/').pop()} (${picIndex + 1} / ${TOTAL})`;
+      } else {
+        modalTitle.textContent = `${primaryName} not found (${picIndex + 1} / ${TOTAL})`;
+      }
+    });
   }
   function openModal(i) { picIndex = i; updateModal(); modal.classList.add('show'); requestAnimationFrame(() => requestAnimationFrame(() => modal.classList.add('open-anim'))); }
   function closeModal() { modal.classList.remove('open-anim'); setTimeout(() => modal.classList.remove('show'), 260); }
