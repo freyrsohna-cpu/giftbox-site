@@ -551,7 +551,7 @@
         <span class="disc-note">🎵</span>
       </div>
     </div>
-    <div class="music-status" id="musicStatus">Ready: ./downloads/music.mp3</div>
+    <div class="music-status" id="musicStatus">Ready: ./music.mp3</div>
     <button id="playDiscBtn" type="button">Play Music</button>
   </div>
 
@@ -585,7 +585,7 @@
     <div class="top-bar">
       <div class="header">
         <h1>Recycled Shoebox Gift</h1>
-        <p>Drag box • Tap photos (1-8), ring box, or JORNACION jersey</p>
+        <p>Drag box • Tap photos (1-7), ring box, or JORNACION jersey</p>
       </div>
       <div class="controls">
         <button id="toggleLid">Open Lid</button>
@@ -597,11 +597,11 @@
     <div class="scene">
       <div class="box-wrapper" id="box">
         <div class="face inside-bottom">
-          <div class="photo-bundle" id="photoBundle" title="Tap to view all photos (1-8)">
-            <div class="stack-card"><img id="stackImg1" src="./downloads/pic2.jpg" alt="pic2"><span class="stack-fallback">pic2</span></div>
-            <div class="stack-card"><img id="stackImg2" src="./downloads/pic3.jpg" alt="pic3"><span class="stack-fallback">pic3</span></div>
-            <div class="stack-card"><img id="stackImg3" src="./downloads/pic1.jpg" alt="pic1"><span class="stack-fallback">pic1</span></div>
-            <div class="stack-badge">1–8</div>
+          <div class="photo-bundle" id="photoBundle" title="Tap to view all photos (1-7)">
+            <div class="stack-card"><img id="stackImg1" src="./pic2.jpeg" alt="pic2"><span class="stack-fallback">pic2</span></div>
+            <div class="stack-card"><img id="stackImg2" src="./pic3.jpeg" alt="pic3"><span class="stack-fallback">pic3</span></div>
+            <div class="stack-card"><img id="stackImg3" src="./pic1.jpeg" alt="pic1"><span class="stack-fallback">pic1</span></div>
+            <div class="stack-badge">1–7</div>
           </div>
 
           <div class="mini-ring-box" id="miniRingBox" title="Tap to rotate 3D ring box">
@@ -669,7 +669,7 @@
       <ul class="tut-list">
         <li><strong>I-drag ang box</strong> kahit saan para maikot ito sa 3D.</li>
         <li><strong>Pindutin ang "Open Lid"</strong> para mabuksan ang takip at makita ang loob.</li>
-        <li><strong>Tap Photos (1–8)</strong> para i-zoom at i-swipe ang mga pictures.</li>
+        <li><strong>Tap Photos (1–7)</strong> para i-zoom at i-swipe ang mga pictures.</li>
         <li><strong>Tap Ring Box at JORNACION Jersey</strong> para paikutin sa 3D, i-open/close, o itupi.</li>
       </ul>
       <button id="closeTutBtn" type="button">Got it!</button>
@@ -735,7 +735,7 @@ Lagi ka pa ring nasa isip ko. Advance Merry Christmas at Happy New Year! Sana ma
   <div class="modal" id="modal">
     <div class="modal-card">
       <img id="modalImg" src="" alt="Preview">
-      <div class="modal-title" id="modalTitle">pic1.jpg (1 / 8)</div>
+      <div class="modal-title" id="modalTitle">pic1.jpeg (1 / 7)</div>
     </div>
     <div class="modal-actions">
       <button class="secondary" id="mPrev">◀ Prev</button>
@@ -782,9 +782,9 @@ Lagi ka pa ring nasa isip ko. Advance Merry Christmas at Happy New Year! Sana ma
   const loadPct = document.getElementById('loadPct');
 
   const audioCandidates = [
-    './downloads/music.mp3',
-    './downloads/' + encodeURIComponent('🎵.mp3'),
-    './downloads/song.mp3'
+    './music.mp3',
+    'music.mp3',
+    './' + encodeURIComponent('🎵.mp3')
   ];
   let audioIdx = 0, audioStarted = false, loadingToken = 0;
 
@@ -927,28 +927,16 @@ Lagi ka pa ring nasa isip ko. Advance Merry Christmas at Happy New Year! Sana ma
   renderQuestion();
 
   const TOTAL = 7;
-  const exts = ['.jpg', '.JPG', '.jpeg', '.JPEG', '.png', '.PNG', '.webp', '.WEBP'];
-  const photos = Array.from({ length: TOTAL }, (_, i) => `./downloads/pic${i + 1}.jpg`);
+  const photos = [
+    './pic1.jpeg',
+    './pic2.jpeg',
+    './pic3.jpeg',
+    './pic4.jpeg',
+    './pic5.jpeg',
+    './pic6.jpeg',
+    './pic7.png'
+  ];
   let picIndex = 0, isOpen = false;
-
-  function resolvePhotoUrl(idx, onResolved) {
-    let extIdx = 0;
-    const tryNext = () => {
-      if (extIdx >= exts.length) {
-        if (onResolved) onResolved(null);
-        return;
-      }
-      const candidate = `./downloads/pic${idx + 1}${exts[extIdx++]}`;
-      const probe = new Image();
-      probe.onload = () => {
-        photos[idx] = candidate;
-        if (onResolved) onResolved(candidate);
-      };
-      probe.onerror = tryNext;
-      probe.src = candidate;
-    };
-    tryNext();
-  }
 
   function bindStackImage(imgEl, idx) {
     imgEl.src = photos[idx];
@@ -956,16 +944,10 @@ Lagi ka pa ring nasa isip ko. Advance Merry Christmas at Happy New Year! Sana ma
       const fb = imgEl.parentElement.querySelector('.stack-fallback');
       if (fb) fb.style.display = 'none';
     };
-    imgEl.onerror = () => {
-      resolvePhotoUrl(idx, (found) => {
-        if (found) imgEl.src = found;
-      });
-    };
   }
   bindStackImage(document.getElementById('stackImg1'), 1);
   bindStackImage(document.getElementById('stackImg2'), 2);
   bindStackImage(document.getElementById('stackImg3'), 0);
-  for (let i = 3; i < TOTAL; i++) resolvePhotoUrl(i);
 
   const box = document.getElementById('box');
   const lid = document.getElementById('lid');
@@ -1056,11 +1038,6 @@ Lagi ka pa ring nasa isip ko. Advance Merry Christmas at Happy New Year! Sana ma
     const fileName = currentUrl.split('/').pop();
     modalImg.src = currentUrl;
     modalTitle.textContent = `${fileName} (${picIndex + 1} / ${TOTAL})`;
-    modalImg.onerror = () => {
-      resolvePhotoUrl(picIndex, (found) => {
-        if (found) { modalImg.src = found; modalTitle.textContent = `${found.split('/').pop()} (${picIndex + 1} / ${TOTAL})`; }
-      });
-    };
   }
   function openModal(i) { picIndex = i; updateModal(); modal.classList.add('show'); requestAnimationFrame(() => requestAnimationFrame(() => modal.classList.add('open-anim'))); }
   function closeModal() { modal.classList.remove('open-anim'); setTimeout(() => modal.classList.remove('show'), 260); }
