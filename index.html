@@ -89,50 +89,33 @@
     border: 1px solid rgba(253, 164, 175, 0.35);
   }
 
-  /* 2ND PAGE: TORN PICTURE (PIC4) */
-    .tear-screen {
+  /* 2ND PAGE: CANVAS TORN PICTURE (PIC4) */
+  .tear-screen {
     position: fixed; inset: 0; z-index: 92;
     display: none; align-items: center; justify-content: center;
     overflow: hidden; background: #140711;
     touch-action: manipulation;
   }
   .tear-screen.active { display: flex; }
-  .tear-half {
-    position: absolute; top: 0; left: 0;
-    width: 100vw; height: 100vh;
-    transition: transform 0.95s cubic-bezier(0.22, 0.61, 0.36, 1), opacity 0.95s ease;
-    will-change: transform, opacity;
-  }
-  .tear-half img {
+  #tearCanvas {
+    position: absolute; inset: 0;
     width: 100%; height: 100%;
-    object-fit: cover; display: block; pointer-events: none;
+    display: block; pointer-events: none;
   }
-  .tear-half::after {
-    content: ""; position: absolute; inset: 0;
-    background: rgba(18, 8, 18, 0.18);
+  .tear-start-wrap {
+    position: relative; z-index: 5;
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+    transition: opacity 0.25s ease, transform 0.25s ease;
   }
-  .tear-half.left {
-    clip-path: polygon(
-      0% 0%, 51% 0%, 48% 8%, 53% 16%, 47% 25%, 52% 33%,
-      48% 42%, 54% 50%, 47% 59%, 52% 67%, 48% 76%, 53% 85%,
-      49% 93%, 51% 100%, 0% 100%
-    );
+  .tear-screen.ripping .tear-start-wrap {
+    opacity: 0; transform: scale(0.8); pointer-events: none;
   }
-  .tear-half.right {
-    clip-path: polygon(
-      51% 0%, 100% 0%, 100% 100%, 51% 100%, 49% 93%, 53% 85%,
-      48% 76%, 52% 67%, 47% 59%, 54% 50%, 48% 42%, 52% 33%,
-      47% 25%, 53% 16%, 48% 8%
-    );
+  .tear-start-btn {
+    padding: 14px 36px; font-size: 1.05rem; letter-spacing: 1px;
+    border-radius: 999px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), 0 0 22px rgba(251, 191, 36, 0.45);
   }
-  .tear-screen.ripping .tear-half.left {
-    transform: translate(-65%, 16%) rotate(-14deg);
-    opacity: 0;
-  }
-  .tear-screen.ripping .tear-half.right {
-    transform: translate(65%, 16%) rotate(14deg);
-    opacity: 0;
-  }
+
   .loading-screen {
     position: fixed; inset: 0; z-index: 90; overflow: hidden;
     background: radial-gradient(circle at center, #6b143b, #140711 78%);
@@ -599,10 +582,9 @@
     <button id="playDiscBtn" type="button">Play Music</button>
   </div>
 
-  <!-- 2ND PAGE: PIC4 WITH TEAR EFFECT -->
+  <!-- 2ND PAGE: CANVAS TORN PICTURE (PIC4) -->
   <div class="tear-screen" id="tearScreen">
-    <div class="tear-half left"><img src="./pic4.jpeg" alt="pic4 left"></div>
-    <div class="tear-half right"><img src="./pic4.jpeg" alt="pic4 right"></div>
+    <canvas id="tearCanvas"></canvas>
     <div class="tear-start-wrap">
       <button class="tear-start-btn" id="startTearBtn" type="button">Start</button>
     </div>
@@ -828,6 +810,8 @@ Lagi ka pa ring nasa isip ko. Advance Merry Christmas at Happy New Year! Sana ma
   const musicStatus = document.getElementById('musicStatus');
   const musicScreen = document.getElementById('musicScreen');
   const tearScreen = document.getElementById('tearScreen');
+  const tearCanvas = document.getElementById('tearCanvas');
+  const tearCtx = tearCanvas.getContext('2d');
   const startTearBtn = document.getElementById('startTearBtn');
   const loadingScreen = document.getElementById('loadingScreen');
   const heartsLayer = document.getElementById('heartsLayer');
@@ -835,6 +819,131 @@ Lagi ka pa ring nasa isip ko. Advance Merry Christmas at Happy New Year! Sana ma
   const loadSub = document.getElementById('loadSub');
   const progressFill = document.getElementById('progressFill');
   const loadPct = document.getElementById('loadPct');
+
+  const tearImg = new Image();
+  tearImg.src = './pic4.jpeg';
+  let tearAnimId = null;
+  let tearRipping = false;
+  let tearStartTime = 0;
+
+  function resizeTearCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    tearCanvas.width = Math.floor(w * dpr);
+    tearCanvas.height = Math.floor(h * dpr);
+    tearCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function drawCoverImage(ctx, img, w, h) {
+    if (!img.complete || img.naturalWidth === 0) return;
+    const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+    const dw = img.naturalWidth * scale;
+    const dh = img.naturalHeight * scale;
+    const dx = (w - dw) / 2;
+    const dy = (h - dh) / 2;
+    ctx.drawImage(img, dx, dy, dw, dh);
+  }
+
+  function buildTearPoints(w, h) {
+    const steps = 20;
+    const pts = [];
+    for (let i = 0; i <= steps; i++) {
+      const y = (h / steps) * i;
+      const jitter = i === 0 || i === steps ? 0 : Math.sin(i * 1.7) * 14 + ((i % 2 === 0) ? 7 : -7);
+      pts.push({ x: w * 0.5 + jitter, y });
+    }
+    return pts;
+  }
+
+  function renderTearFrame(now) {
+    if (!tearScreen.classList.contains('active')) return;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    tearCtx.clearRect(0, 0, w, h);
+
+    const pts = buildTearPoints(w, h);
+    let progress = 0;
+    if (tearRipping) {
+      progress = Math.min(1, (now - tearStartTime) / 950);
+    }
+    const ease = 1 - Math.pow(1 - progress, 3);
+    const alpha = 1 - progress;
+
+    // Left half
+    tearCtx.save();
+    tearCtx.globalAlpha = alpha;
+    tearCtx.translate(-w * 0.58 * ease, h * 0.16 * ease);
+    tearCtx.rotate(-0.24 * ease);
+    tearCtx.beginPath();
+    tearCtx.moveTo(0, 0);
+    for (const p of pts) tearCtx.lineTo(p.x, p.y);
+    tearCtx.lineTo(0, h);
+    tearCtx.closePath();
+    tearCtx.clip();
+    drawCoverImage(tearCtx, tearImg, w, h);
+    tearCtx.fillStyle = 'rgba(18, 8, 18, 0.18)';
+    tearCtx.fillRect(0, 0, w, h);
+    tearCtx.restore();
+
+    // Right half
+    tearCtx.save();
+    tearCtx.globalAlpha = alpha;
+    tearCtx.translate(w * 0.58 * ease, h * 0.16 * ease);
+    tearCtx.rotate(0.24 * ease);
+    tearCtx.beginPath();
+    tearCtx.moveTo(w, 0);
+    for (const p of pts) tearCtx.lineTo(p.x, p.y);
+    tearCtx.lineTo(w, h);
+    tearCtx.closePath();
+    tearCtx.clip();
+    drawCoverImage(tearCtx, tearImg, w, h);
+    tearCtx.fillStyle = 'rgba(18, 8, 18, 0.18)';
+    tearCtx.fillRect(0, 0, w, h);
+    tearCtx.restore();
+
+    // Torn edge highlight
+    tearCtx.save();
+    tearCtx.globalAlpha = alpha * 0.85;
+    tearCtx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+    tearCtx.lineWidth = 2.5;
+    tearCtx.beginPath();
+    pts.forEach((p, idx) => {
+      const ox = (idx % 2 === 0 ? -1 : 1) * (w * 0.58 * ease);
+      if (idx === 0) tearCtx.moveTo(p.x + ox, p.y);
+      else tearCtx.lineTo(p.x + ox, p.y);
+    });
+    tearCtx.stroke();
+    tearCtx.restore();
+
+    if (tearRipping && progress >= 1) {
+      cancelAnimationFrame(tearAnimId);
+      tearAnimId = null;
+      tearRipping = false;
+      tearScreen.classList.remove('active', 'ripping');
+      runLoading('Preparing Your Surprise...', 'Just a moment', () => gateScreen.classList.add('active'));
+      return;
+    }
+
+    tearAnimId = requestAnimationFrame(renderTearFrame);
+  }
+
+  function startTearPage() {
+    tearRipping = false;
+    startTearBtn.disabled = false;
+    tearScreen.classList.remove('ripping');
+    tearScreen.classList.add('active');
+    resizeTearCanvas();
+    cancelAnimationFrame(tearAnimId);
+    tearAnimId = requestAnimationFrame(renderTearFrame);
+  }
+
+  window.addEventListener('resize', () => {
+    if (tearScreen.classList.contains('active')) resizeTearCanvas();
+  });
+  tearImg.addEventListener('load', () => {
+    if (tearScreen.classList.contains('active')) resizeTearCanvas();
+  });
 
   const audioCandidates = [
     './music.mp3',
@@ -900,18 +1009,19 @@ Lagi ka pa ring nasa isip ko. Advance Merry Christmas at Happy New Year! Sana ma
     setTimeout(() => {
       play3dPageTransition('READY?', () => {
         musicScreen.classList.add('hidden');
-        tearScreen.classList.add('active');
+        startTearPage();
       });
     }, 450);
   });
 
   startTearBtn.addEventListener('click', () => {
+    if (tearRipping) return;
     startTearBtn.disabled = true;
+    tearRipping = true;
+    tearStartTime = performance.now();
     tearScreen.classList.add('ripping');
-    setTimeout(() => {
-      tearScreen.classList.remove('active', 'ripping');
-      runLoading('Preparing Your Surprise...', 'Just a moment', () => gateScreen.classList.add('active'));
-    }, 950);
+    cancelAnimationFrame(tearAnimId);
+    tearAnimId = requestAnimationFrame(renderTearFrame);
   });
 
   const QUESTIONS = [
